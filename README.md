@@ -73,9 +73,3 @@ scanning-method-coursework/
 ```bash
 python test_scanning.py
 ```
-
----
-
-## Автор
-
-* **Малахов Александр Александрович** — [@MrSashaassasin](https://github.com/MrSashaassasin)
