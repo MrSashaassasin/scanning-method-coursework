@@ -84,7 +84,7 @@ scanning-method-coursework/
 
 1. Клонируйте репозиторий:
    ```bash
-   git clone https://github.com/MrSashaassasin/scanning-method-coursework.git
+   git clone https://github.com/MrSashaassasin/scanning-method-coursework
    cd scanning-method-coursework
    ```
 
