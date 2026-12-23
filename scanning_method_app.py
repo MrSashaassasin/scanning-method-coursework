@@ -558,25 +558,29 @@ class ScanningApp:
             f"Всего шагов: {len(self.path_data) - 1}",
         ]
 
-        with filedialog.SaveAs(parent=self.root, defaultextension=".csv",
-                               filetypes=[("CSV файлы", "*.csv"), ("Все файлы", "*.*")]) as f:
-            filepath = f.filename if hasattr(f, 'filename') else None
-            if not filepath:
-                filepath = f.name if hasattr(f, 'name') else None
-            if not filepath:
-                return
+        filetypes = [("CSV файлы", "*.csv"), ("Все файлы", "*.*")]
+        filepath = filedialog.asksaveasfilename(
+            parent=self.root,
+            title="Экспорт в CSV",
+            initialfile="scanning_results.csv",
+            defaultextension=".csv",
+            filetypes=filetypes,
+        )
+        if not filepath:
+            return
 
-            with open(filepath, "w", encoding="utf-8-sig", newline="") as csvfile:
-                writer = csv.writer(csvfile)
-                # Заголовок
-                writer.writerow(title_line)
-                for line in param_line:
-                    writer.writerow([line])
-                writer.writerow([])
-                # Данные
-                writer.writerow(["Шаг", "Точка x", "Значение f(x)", "Шаг h", "Тип"])
-                for i, (x, y, h, ptype) in enumerate(self.path_data):
-                    writer.writerow([i + 1, f"{x:.6f}", f"{y:.6f if y is not None else 'N/A'}", f"{h:.6f}", ptype])
+        with open(filepath, "w", encoding="utf-8-sig", newline="") as csvfile:
+            writer = csv.writer(csvfile)
+            # Заголовок
+            writer.writerow(title_line)
+            for line in param_line:
+                writer.writerow([line])
+            writer.writerow([])
+            # Данные
+            writer.writerow(["Шаг", "Точка x", "Значение f(x)", "Шаг h", "Тип"])
+            for i, (x, y, h, ptype) in enumerate(self.path_data):
+                y_str = f"{y:.6f}" if y is not None else "N/A"
+                writer.writerow([i + 1, f"{x:.6f}", y_str, f"{h:.6f}", ptype])
 
         messagebox.showinfo("Экспорт завершён", f"Файл сохранён:\n{filepath}")
 
