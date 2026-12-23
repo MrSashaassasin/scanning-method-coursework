@@ -9,10 +9,12 @@
 """
 
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import ttk, messagebox, filedialog
 import numpy as np
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
+import csv
+import io
 
 # ── Цветовая схема ───────────────────────────────────────────────────────
 BG = "#2c3e50"
@@ -107,6 +109,7 @@ class ScanningApp:
             ("cubic_poly", "Кубический полином\nf(x) = 2x³ − 3x² − 12x"),
             ("w_shape",    "W-образная\nf(x) = x⁴ − 4x² + 2"),
             ("oscillating","Колебательная\nf(x) = x · sin(πx)"),
+            ("gaussian",   "Гауссиана\nf(x) = exp(−x²/2)"),
         ]:
             ttk.Radiobutton(func_frame, text=text, variable=self.func_var,
                             value=code, command=self._update_plot_idle,
@@ -156,6 +159,10 @@ class ScanningApp:
 
         self.btn_start = _make_button("Старт", ACCENT, WHITE, self._on_start)
         self.btn_start.pack(side=tk.LEFT, padx=(0, 3), fill=tk.X, expand=True)
+
+        _make_button("Экспорт CSV", "#27ae60", WHITE,
+                     self._export_csv).pack(
+            side=tk.LEFT, padx=3)
 
         _make_button("Шаг вперёд", ACCENT, WHITE,
                      lambda: not self.is_running and self._step()).pack(
@@ -231,9 +238,12 @@ class ScanningApp:
         elif f == "w_shape":
             func = lambda x: x**4 - 4 * x**2 + 2
             name = "x⁴ − 4x² + 2"
-        else:
+        elif f == "oscillating":
             func = lambda x: x * np.sin(np.pi * x)
             name = "x · sin(πx)"
+        else:
+            func = lambda x: np.exp(-x**2 / 2)
+            name = "exp(−x²/2)"
         return func, name
 
     # ─────────────────────────────────────────────────────────────────────
@@ -521,6 +531,54 @@ class ScanningApp:
         self.status_var.set("Ожидание...")
         self.btn_start.config(text="Старт")
         self._update_plot_idle()
+
+    # ─────────────────────────────────────────────────────────────────────
+    #  ЭКСПОРТ РЕЗУЛЬТАТОВ В CSV
+    # ─────────────────────────────────────────────────────────────────────
+    def _export_csv(self):
+        """Экспортирует журнал шагов в CSV-файл."""
+        if not self.path_data:
+            messagebox.showinfo("Экспорт", "Нет данных для экспорта. Запустите поиск.")
+            return
+
+        params = self._read_params()
+        if not params:
+            return
+        a, b, h0, eps, K = params
+
+        opt_label = "минимум" if self.mode == "min" else "максимум"
+        title_line = [f"Метод сканирования — поиск {opt_label}"]
+        param_line = [
+            f"Функция: {self._get_func()[1]}",
+            f"Интервал: [{a}, {b}]",
+            f"Начальный шаг: {h0}",
+            f"Точность ε: {eps}",
+            f"Коэффициент K: {K}",
+            f"Найдено: x* ≈ {self.current_x:.6f}, f(x*) ≈ {self.current_y:.6f}",
+            f"Всего шагов: {len(self.path_data) - 1}",
+        ]
+
+        with filedialog.SaveAs(parent=self.root, defaultextension=".csv",
+                               filetypes=[("CSV файлы", "*.csv"), ("Все файлы", "*.*")]) as f:
+            filepath = f.filename if hasattr(f, 'filename') else None
+            if not filepath:
+                filepath = f.name if hasattr(f, 'name') else None
+            if not filepath:
+                return
+
+            with open(filepath, "w", encoding="utf-8-sig", newline="") as csvfile:
+                writer = csv.writer(csvfile)
+                # Заголовок
+                writer.writerow(title_line)
+                for line in param_line:
+                    writer.writerow([line])
+                writer.writerow([])
+                # Данные
+                writer.writerow(["Шаг", "Точка x", "Значение f(x)", "Шаг h", "Тип"])
+                for i, (x, y, h, ptype) in enumerate(self.path_data):
+                    writer.writerow([i + 1, f"{x:.6f}", f"{y:.6f if y is not None else 'N/A'}", f"{h:.6f}", ptype])
+
+        messagebox.showinfo("Экспорт завершён", f"Файл сохранён:\n{filepath}")
 
 
 # ─── ЗАПУСК ─────────────────────────────────────────────────────────────────
